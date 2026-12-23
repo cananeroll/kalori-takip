@@ -19,7 +19,8 @@ class AppStrings {
       'forgot_password': 'Şifremi unuttum',
       'no_account': 'Hesabın yok mu? Kayıt ol',
       'have_account': 'Zaten hesabın var mı? Giriş yap',
-      'terms_accept': 'Kullanım koşullarını ve gizlilik politikasını okudum, anladım.',
+      'terms_accept':
+          'Kullanım koşullarını ve gizlilik politikasını okudum, anladım.',
       'hello': 'Merhaba',
       'home': 'Ana Sayfa',
       'camera': 'Kamera',
@@ -211,6 +212,8 @@ class AppState extends ChangeNotifier {
 
   bool isLoaded = false;
 
+  List<String> registeredEmails = [];
+
   String userEmail = '';
   String userName = '';
   String userPassword = '';
@@ -250,6 +253,11 @@ class AppState extends ChangeNotifier {
 
   bool get isLoggedIn => userEmail.isNotEmpty;
   String get todayKey => formatDateKey(DateTime.now());
+
+  String _norm(String email) => email.trim().toLowerCase();
+  String _uKey(String key) => '${_norm(userEmail)}_$key';
+
+  bool hasAccount(String email) => registeredEmails.contains(_norm(email));
 
   static String formatDateKey(DateTime dt) =>
       '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
@@ -359,47 +367,74 @@ class AppState extends ChangeNotifier {
     });
   }
 
-  Future<void> load() async {
-    final p = await SharedPreferences.getInstance();
-    userEmail = p.getString('userEmail') ?? '';
-    userName = p.getString('userName') ?? '';
-    userPassword = p.getString('userPassword') ?? '';
-    profileCompleted = p.getBool('profileCompleted') ?? false;
-    age = p.getInt('age') ?? 20;
-    gender = p.getString('gender') ?? 'female';
-    heightCm = p.getDouble('heightCm') ?? 170;
-    weightKg = p.getDouble('weightKg') ?? 62;
-    waistCm = p.getDouble('waistCm') ?? 70;
-    hipCm = p.getDouble('hipCm') ?? 95;
-    neckCm = p.getDouble('neckCm') ?? 33;
-    activityLevel = p.getString('activityLevel') ?? 'moderate';
-    eatingHabit = p.getString('eatingHabit') ?? 'Dengeli';
-    diseases = p.getStringList('diseases') ?? [];
-    allergies = p.getStringList('allergies') ?? [];
-    targetWeightKg = p.getDouble('targetWeightKg') ?? 58;
-    targetWeeks = p.getInt('targetWeeks') ?? 8;
-    dailyCalorieGoal = p.getInt('dailyCalorieGoal') ?? 1900;
-    isDarkMode = p.getBool('isDarkMode') ?? false;
-    language = p.getString('language') ?? 'tr';
-    mealReminderEnabled = p.getBool('mealReminderEnabled') ?? true;
-    mealReminderTime = p.getString('mealReminderTime') ?? '12:30';
-    waterReminderEnabled = p.getBool('waterReminderEnabled') ?? true;
-    waterReminderTime = p.getString('waterReminderTime') ?? '15:00';
-    weighReminderEnabled = p.getBool('weighReminderEnabled') ?? false;
-    weighReminderTime = p.getString('weighReminderTime') ?? '08:30';
+  void _resetUserFields() {
+    userName = '';
+    userPassword = '';
+    profileCompleted = false;
+    age = 20;
+    gender = 'female';
+    heightCm = 170;
+    weightKg = 62;
+    waistCm = 70;
+    hipCm = 95;
+    neckCm = 33;
+    activityLevel = 'moderate';
+    eatingHabit = 'Dengeli';
+    diseases = [];
+    allergies = [];
+    targetWeightKg = 58;
+    targetWeeks = 8;
+    dailyCalorieGoal = 1900;
+    meals = [];
+    waterByDate = {};
+    weightHistory = [];
+    favoriteRecipes = [];
+    mealReminderEnabled = true;
+    mealReminderTime = '12:30';
+    waterReminderEnabled = true;
+    waterReminderTime = '15:00';
+    weighReminderEnabled = false;
+    weighReminderTime = '08:30';
+  }
 
-    final mStr = p.getString('meals_v2');
+  void _loadUserData(SharedPreferences p) {
+    _resetUserFields();
+    userName = p.getString(_uKey('userName')) ?? '';
+    userPassword = p.getString(_uKey('userPassword')) ?? '';
+    profileCompleted = p.getBool(_uKey('profileCompleted')) ?? false;
+    age = p.getInt(_uKey('age')) ?? 20;
+    gender = p.getString(_uKey('gender')) ?? 'female';
+    heightCm = p.getDouble(_uKey('heightCm')) ?? 170;
+    weightKg = p.getDouble(_uKey('weightKg')) ?? 62;
+    waistCm = p.getDouble(_uKey('waistCm')) ?? 70;
+    hipCm = p.getDouble(_uKey('hipCm')) ?? 95;
+    neckCm = p.getDouble(_uKey('neckCm')) ?? 33;
+    activityLevel = p.getString(_uKey('activityLevel')) ?? 'moderate';
+    eatingHabit = p.getString(_uKey('eatingHabit')) ?? 'Dengeli';
+    diseases = p.getStringList(_uKey('diseases')) ?? [];
+    allergies = p.getStringList(_uKey('allergies')) ?? [];
+    targetWeightKg = p.getDouble(_uKey('targetWeightKg')) ?? 58;
+    targetWeeks = p.getInt(_uKey('targetWeeks')) ?? 8;
+    dailyCalorieGoal = p.getInt(_uKey('dailyCalorieGoal')) ?? 1900;
+    mealReminderEnabled = p.getBool(_uKey('mealReminderEnabled')) ?? true;
+    mealReminderTime = p.getString(_uKey('mealReminderTime')) ?? '12:30';
+    waterReminderEnabled = p.getBool(_uKey('waterReminderEnabled')) ?? true;
+    waterReminderTime = p.getString(_uKey('waterReminderTime')) ?? '15:00';
+    weighReminderEnabled = p.getBool(_uKey('weighReminderEnabled')) ?? false;
+    weighReminderTime = p.getString(_uKey('weighReminderTime')) ?? '08:30';
+
+    final mStr = p.getString(_uKey('meals_v2'));
     if (mStr != null) {
       meals = (jsonDecode(mStr) as List)
           .map((e) => JsonMap.from(e as Map))
           .toList();
     }
-    final wStr = p.getString('waterByDate');
+    final wStr = p.getString(_uKey('waterByDate'));
     if (wStr != null) {
       waterByDate = (jsonDecode(wStr) as Map)
           .map((k, v) => MapEntry(k.toString(), (v as num).toInt()));
     }
-    final whStr = p.getString('weightHistory');
+    final whStr = p.getString(_uKey('weightHistory'));
     if (whStr != null) {
       weightHistory = (jsonDecode(whStr) as List)
           .map((e) => JsonMap.from(e as Map))
@@ -408,11 +443,25 @@ class AppState extends ChangeNotifier {
     if (weightHistory.isEmpty && profileCompleted) {
       weightHistory.add({'date': todayKey, 'weight': weightKg});
     }
-    final fStr = p.getString('favoriteRecipes');
+    final fStr = p.getString(_uKey('favoriteRecipes'));
     if (fStr != null) {
       favoriteRecipes = (jsonDecode(fStr) as List)
           .map((e) => JsonMap.from(e as Map))
           .toList();
+    }
+  }
+
+  Future<void> load() async {
+    final p = await SharedPreferences.getInstance();
+    isDarkMode = p.getBool('isDarkMode') ?? false;
+    language = p.getString('language') ?? 'tr';
+    registeredEmails = p.getStringList('registeredEmails') ?? [];
+    userEmail = _norm(p.getString('userEmail') ?? '');
+
+    if (userEmail.isNotEmpty) {
+      _loadUserData(p);
+    } else {
+      _resetUserFields();
     }
     isLoaded = true;
     notifyListeners();
@@ -420,61 +469,79 @@ class AppState extends ChangeNotifier {
 
   Future<void> saveAll() async {
     final p = await SharedPreferences.getInstance();
-    await p.setString('userEmail', userEmail);
-    await p.setString('userName', userName);
-    await p.setString('userPassword', userPassword);
-    await p.setBool('profileCompleted', profileCompleted);
-    await p.setInt('age', age);
-    await p.setString('gender', gender);
-    await p.setDouble('heightCm', heightCm);
-    await p.setDouble('weightKg', weightKg);
-    await p.setDouble('waistCm', waistCm);
-    await p.setDouble('hipCm', hipCm);
-    await p.setDouble('neckCm', neckCm);
-    await p.setString('activityLevel', activityLevel);
-    await p.setString('eatingHabit', eatingHabit);
-    await p.setStringList('diseases', diseases);
-    await p.setStringList('allergies', allergies);
-    await p.setDouble('targetWeightKg', targetWeightKg);
-    await p.setInt('targetWeeks', targetWeeks);
-    await p.setInt('dailyCalorieGoal', dailyCalorieGoal);
     await p.setBool('isDarkMode', isDarkMode);
     await p.setString('language', language);
-    await p.setBool('mealReminderEnabled', mealReminderEnabled);
-    await p.setString('mealReminderTime', mealReminderTime);
-    await p.setBool('waterReminderEnabled', waterReminderEnabled);
-    await p.setString('waterReminderTime', waterReminderTime);
-    await p.setBool('weighReminderEnabled', weighReminderEnabled);
-    await p.setString('weighReminderTime', weighReminderTime);
-    await p.setString('meals_v2', jsonEncode(meals));
-    await p.setString('waterByDate', jsonEncode(waterByDate));
-    await p.setString('weightHistory', jsonEncode(weightHistory));
-    await p.setString('favoriteRecipes', jsonEncode(favoriteRecipes));
+    await p.setStringList('registeredEmails', registeredEmails);
+    await p.setString('userEmail', _norm(userEmail));
+
+    if (userEmail.isEmpty) return;
+
+    await p.setString(_uKey('userName'), userName);
+    await p.setString(_uKey('userPassword'), userPassword);
+    await p.setBool(_uKey('profileCompleted'), profileCompleted);
+    await p.setInt(_uKey('age'), age);
+    await p.setString(_uKey('gender'), gender);
+    await p.setDouble(_uKey('heightCm'), heightCm);
+    await p.setDouble(_uKey('weightKg'), weightKg);
+    await p.setDouble(_uKey('waistCm'), waistCm);
+    await p.setDouble(_uKey('hipCm'), hipCm);
+    await p.setDouble(_uKey('neckCm'), neckCm);
+    await p.setString(_uKey('activityLevel'), activityLevel);
+    await p.setString(_uKey('eatingHabit'), eatingHabit);
+    await p.setStringList(_uKey('diseases'), diseases);
+    await p.setStringList(_uKey('allergies'), allergies);
+    await p.setDouble(_uKey('targetWeightKg'), targetWeightKg);
+    await p.setInt(_uKey('targetWeeks'), targetWeeks);
+    await p.setInt(_uKey('dailyCalorieGoal'), dailyCalorieGoal);
+    await p.setBool(_uKey('mealReminderEnabled'), mealReminderEnabled);
+    await p.setString(_uKey('mealReminderTime'), mealReminderTime);
+    await p.setBool(_uKey('waterReminderEnabled'), waterReminderEnabled);
+    await p.setString(_uKey('waterReminderTime'), waterReminderTime);
+    await p.setBool(_uKey('weighReminderEnabled'), weighReminderEnabled);
+    await p.setString(_uKey('weighReminderTime'), weighReminderTime);
+    await p.setString(_uKey('meals_v2'), jsonEncode(meals));
+    await p.setString(_uKey('waterByDate'), jsonEncode(waterByDate));
+    await p.setString(_uKey('weightHistory'), jsonEncode(weightHistory));
+    await p.setString(_uKey('favoriteRecipes'), jsonEncode(favoriteRecipes));
   }
 
   Future<void> login(String email, String password) async {
-    userEmail = email;
-    if (userName.isEmpty) userName = email.split('@').first;
+    final normalized = _norm(email);
+    final p = await SharedPreferences.getInstance();
+    userEmail = normalized;
+    _loadUserData(p);
+    if (!registeredEmails.contains(normalized)) {
+      registeredEmails.add(normalized);
+    }
+    if (userName.isEmpty) userName = normalized.split('@').first;
     userPassword = password;
     await saveAll();
     notifyListeners();
   }
 
-  Future<void> register({
+  Future<bool> register({
     required String name,
     required String email,
     required String password,
   }) async {
+    final normalized = _norm(email);
+    if (registeredEmails.contains(normalized)) {
+      return false;
+    }
+    userEmail = normalized;
+    _resetUserFields();
+    registeredEmails.add(normalized);
     userName = name;
-    userEmail = email;
     userPassword = password;
     profileCompleted = false;
     await saveAll();
     notifyListeners();
+    return true;
   }
 
   Future<void> logout() async {
     userEmail = '';
+    _resetUserFields();
     final p = await SharedPreferences.getInstance();
     await p.remove('userEmail');
     notifyListeners();
@@ -555,7 +622,8 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> changeWater(int delta) async {
-    waterByDate[todayKey] = ((waterByDate[todayKey] ?? 0) + delta).clamp(0, 30).toInt();
+    waterByDate[todayKey] =
+        ((waterByDate[todayKey] ?? 0) + delta).clamp(0, 30).toInt();
     await saveAll();
     notifyListeners();
   }

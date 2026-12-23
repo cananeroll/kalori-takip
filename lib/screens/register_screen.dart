@@ -59,8 +59,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    await state.register(name: name, email: email, password: pass);
+    final created = await state.register(name: name, email: email, password: pass);
     if (!mounted) return;
+
+    if (!created) {
+      _showMsg(
+        lang == 'en'
+            ? 'An account with this email already exists. Please log in.'
+            : 'Bu e-posta hesabınızla zaten bir oturumunuz var, lütfen giriş yapın.',
+      );
+      Navigator.pop(context);
+      return;
+    }
 
     Navigator.pushAndRemoveUntil(
       context,

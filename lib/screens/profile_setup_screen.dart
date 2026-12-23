@@ -60,12 +60,27 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   void initState() {
     super.initState();
     final s = AppState.instance;
-    _ageCtrl = TextEditingController(text: s.age.toString());
-    _heightCtrl = TextEditingController(text: s.heightCm.toStringAsFixed(0));
-    _weightCtrl = TextEditingController(text: s.weightKg.toStringAsFixed(1));
-    _waistCtrl = TextEditingController(text: s.waistCm.toStringAsFixed(0));
-    _hipCtrl = TextEditingController(text: s.hipCm.toStringAsFixed(0));
-    _neckCtrl = TextEditingController(text: s.neckCm.toStringAsFixed(0));
+    final hasExisting = widget.isEditing || s.profileCompleted;
+
+    _ageCtrl = TextEditingController(
+      text: hasExisting ? s.age.toString() : '',
+    );
+    _heightCtrl = TextEditingController(
+      text: hasExisting ? s.heightCm.toStringAsFixed(0) : '',
+    );
+    _weightCtrl = TextEditingController(
+      text: hasExisting ? s.weightKg.toStringAsFixed(1) : '',
+    );
+    _waistCtrl = TextEditingController(
+      text: hasExisting ? s.waistCm.toStringAsFixed(0) : '',
+    );
+    _hipCtrl = TextEditingController(
+      text: hasExisting ? s.hipCm.toStringAsFixed(0) : '',
+    );
+    _neckCtrl = TextEditingController(
+      text: hasExisting ? s.neckCm.toStringAsFixed(0) : '',
+    );
+
     _gender = s.gender;
     _activity = s.activityLevel;
     _eatingHabit = s.eatingHabit;
